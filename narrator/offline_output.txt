@@ -1,0 +1,24 @@
+
+Situation
+
+Mamaearth's cleaned total revenue is INR 97,358.30.
+The COD return rate is 44.4%,
+while CARD is 14.7% and UPI is 18.9%.
+
+Complication
+
+The duplicate-driven reconciliation delta is INR
+2,501.90.
+The highest-risk segment is COD in Tier-2
+cities, with a return rate of 54.5%.
+January's apparent revenue was INR 29,582.10,
+but its corrected revenue was INR 11,637.10
+after accounting for the outlier orders.
+
+Resolution
+
+The true peak month is March (2026-03),
+with revenue of INR 20,318.90.
+Mamaearth should prioritize COD returns in Tier-2 cities,
+monitor duplicate reconciliation, and use corrected monthly
+revenue for business planning.
