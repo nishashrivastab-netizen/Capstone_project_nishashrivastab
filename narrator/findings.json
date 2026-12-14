@@ -3,8 +3,8 @@
     "raw_total_revenue_inr": 99860.2,
     "duplicate_reconciliation_delta_inr": 2501.9,
     "return_rate_by_payment": {
-        "COD": 44.4,
         "CARD": 14.7,
+        "COD": 44.4,
         "UPI": 18.9
     },
     "highest_risk_segment": {
