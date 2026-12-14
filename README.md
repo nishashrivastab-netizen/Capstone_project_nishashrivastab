@@ -1,31 +1,130 @@
-# Mamaearth Growth Analytics Pipeline
-This project was developed as a graded Capstone Assignment for the Data Analytics with AI & Gen AI course at IIT Roorkee (Masai).
-This documentation explains how to execute my data pipeline from top to bottom.
+# Mamaearth Returns & Growth Intelligence Pipeline
 
-## 1. Database Setup (SQL)
-To initialize the database, load and execute the SQL files in this exact order:
-* Execute sql/schema.sql: Relational tables logic map definition (customers, products, orders).
-* Execute sql/seed_data.sql: Populates the operational records for Mamaearth skincare, haircare, and babycare lines.
-* Execute sql/reports.sql: Runs baseline SQL diagnostic checking to verify database integrity.
+## Project Overview
 
-## 2. Python Data Analysis
-To run the automated data cleaning and analytics workflow, execute the scripts in this sequence:
-*  Run `analysis/clean_and_eda.py` to fix formats, handle types, impute ratings, and clean 5 duplicates (leaving 175 clean rows).
-* Run `analysis/visualize.py` to filter January noise, verify March 2026 peak month (₹20,318.90), and run Pearson matrix checks (r < 0.2).
+An end-to-end data analytics pipeline that uses SQLite, Python/Pandas, and Gemini GenAI to analyze Mamaearth's revenue, returns, and business risks.
 
-### 📊 Visual Insights
-The visualization script filters out-of-bounds noise and successfully generates the following analytical plots stored within the repository:
-* `monthly_revenue_trend.png`
-* `return_rate_by_payment.png`
+## Repository Structure
 
-## 3. Verified Metrics Storage
-  * The validated statistical figures from my code are exported and stored inside `narrator/findings.json` mapping:
-  * Cleaned Revenue tracking at **₹97,358.30** (Reconciliation Delta of **₹2,501.90** lower than raw logs).
-  * High-risk fields tracking: **COD shows a 44.4% return rate**, spiking inside **Tier 2 locations with 54.5% discounts**.
+```text
+Mamaearth-Returns-Growth-Intelligence/
+│
+├── README.md
+│
+├── sql/
+│   ├── schema.sql
+│   ├── seed_data.sql
+│   └── reports.sql
+│
+├── data/
+│   ├── customers.csv
+│   ├── products.csv
+│   └── orders.csv
+│
+├── analysis/
+│   ├── clean_and_eda.py
+│   └── visualize.py
+│
+├── visualizations/
+│   ├── return_rate_by_payment.png
+│   └── monthly_revenue_trend.png
+│
+└── narrator/
+    ├── findings.json
+    ├── generate_narrative.py
+    └── sample_output.txt
+```
 
-## 4. GenAI Narrative Generation
-To run the final business report script `narrator/generate_narrative.py`, you can choose between two modes:
-* **Online Mode:** Run the script with an active Gemini API key saved in your environment variables as `NISHA_GEMINI_API_KEY`.
-* **Offline Mode:** Run the script with no key configured. The pipeline will automatically route through the pre-formatted offline path without any network dependencies.
-* * **Validation Checker:** Programmatically audits the narrative text logic against findings.json to verify metrics accuracy (Result: METRIC CHECK: HARD PASS).
+## Execution Pipeline
 
+### Step 1: SQL Relational Layer
+
+Create and load the SQLite database in this order:
+
+```bash
+sqlite3 mamaearth.db < sql/schema.sql
+sqlite3 mamaearth.db < sql/seed_data.sql
+sqlite3 mamaearth.db < sql/reports.sql
+```
+
+The SQL layer creates relational tables, loads the raw CSV data, and generates business reports.
+
+### Step 2: Python Data Analysis Layer
+
+Run the analysis scripts in this order:
+
+```bash
+python analysis/clean_and_eda.py
+python analysis/visualize.py
+```
+
+The first script loads the original CSV files, cleans the data, performs exploratory analysis, and calculates verified business findings.
+
+Part 2 Task 5 writes the structured output to `narrator/findings.json`.
+
+The visualization script generates:
+- `visualizations/return_rate_by_payment.png`
+- `visualizations/monthly_revenue_trend.png`
+
+### Step 3: GenAI Narrative Layer
+
+Install the Gemini client:
+
+```bash
+pip install google-genai
+```
+
+Configure the Gemini API key using the environment variable `NS_API_KEY`.
+
+Linux/macOS:
+
+```bash
+export NS_API_KEY="YOUR_API_KEY"
+```
+
+Windows PowerShell:
+
+```powershell
+$env:NS_API_KEY="YOUR_API_KEY"
+```
+
+In Google Colab, the key can be stored and accessed through Colab Secrets.
+
+The narrative generator reads `narrator/findings.json` and creates a business report using the Situation, Complication, and Resolution (SCR) structure.
+
+### Step 4: Offline Fallback
+
+If the Gemini API key is unavailable or the API request fails, the offline fallback generates the SCR narrative directly from the verified findings.
+
+The offline function requires:
+- No API key
+- No network request
+- No paid API usage
+
+### Step 5: Accuracy Validation
+
+The online and offline narratives are checked against these five verified findings:
+
+- Cleaned revenue: INR 97,358.30
+- COD return rate: 44.4%
+- COD Tier-2 return rate: 54.5%
+- Duplicate reconciliation delta: INR 2,501.90
+- March peak revenue: INR 20,318.90
+
+The actual Gemini output is saved in `narrator/sample_output.txt` for reproducible accuracy checking.
+
+## Data Flow
+
+SQL relational layer → Python/Pandas analysis → `findings.json` → Gemini SCR narrative or offline fallback.
+
+All reported business figures originate from the verified SQL and Python analysis results.
+
+
+### Run the Narrative Generator
+
+From the project root directory, run:
+
+`python narrator/generate_narrative.py`
+
+The script automatically reads `narrator/findings.json`.
+It uses Gemini when an API key is available and automatically uses the offline SCR fallback if the API key is missing or the API request fails.
