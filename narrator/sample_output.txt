@@ -1,0 +1,11 @@
+Situation
+
+Mamaearth's regional operations and finance teams have completed a thorough review of the revenue and order data. The cleaned total revenue stands at 97358.3 INR, compared to a raw total revenue of 99860.2 INR, resulting in a duplicate reconciliation delta of 2501.9 INR. Analysis of the true peak month identifies 2026-03 as the highest performing period, generating 20318.9 INR in revenue. Additionally, baseline return rates vary across payment methods, recorded at 14.7% for CARD, 44.4% for COD, and 18.9% for UPI.
+
+Complication
+
+A significant distortion in our financial reporting and operational planning was uncovered during the analysis of 2026-01. While 2026-01 appeared as an outlier-inflated month with an apparent revenue of 29582.1 INR, the corrected revenue is actually 11637.1 INR. Furthermore, returns present a severe operational and financial drag, heavily concentrated in specific segments. Cash on Delivery (COD) emerges as the highest-risk payment method with an alarming return rate of 54.5% specifically within Tier 2 cities.
+
+Resolution
+
+To protect regional margins and normalize financial forecasting, operations and finance must immediately implement targeted interventions. First, duplicate reconciliation protocols must be enforced to account for the 2501.9 INR delta between raw and cleaned figures. Second, regional teams must adjust growth models to reflect the corrected 2026-01 revenue of 11637.1 INR rather than the apparent 29582.1 INR. Finally, to mitigate the heavy return exposure—particularly the 44.4% overall COD return rate and the critical 54.5% return rate in Tier 2 cities for COD orders—ops must pilot stricter payment verification or incentivize prepaid digital alternatives (CARD at 14.7% and UPI at 18.9%) in high-risk regions.
