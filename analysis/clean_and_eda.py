@@ -7,6 +7,8 @@ Original file is located at
     https://colab.research.google.com/drive/1dqUjw8NxQwW5G1K4mYpvaSKbo1pNiAai
 """
 
+import numpy as np
+import json
 import pandas as pd
 
 # Step 1: Load all three CSV files
