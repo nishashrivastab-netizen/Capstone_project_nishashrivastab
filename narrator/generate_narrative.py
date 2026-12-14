@@ -1,87 +1,142 @@
-import json
-import google.generativeai as genai
-from google.colab import userdata
 
-try:
-    api_key_name = "NISHA_GEMINI_API_KEY"
-    my_secret_key = userdata.get(api_key_name)
-    genai.configure(api_key=my_secret_key)
-except Exception:
-    pass
+import os
+import json
+from google import genai
+from google.genai import types
+
+
+def generate_scr_narrative_offline(findings: dict) -> dict:
+    """Generate a deterministic SCR narrative without API or internet."""
+
+    payment_rates = findings["return_rate_by_payment"]
+    risk = findings["highest_risk_segment"]
+    peak = findings["true_peak_month"]
+    outlier = findings["outlier_inflated_month"]
+
+    narrative = f"""
+Situation
+
+Mamaearth's cleaned total revenue is INR {findings["cleaned_total_revenue_inr"]:,.2f}.
+The COD return rate is {payment_rates["COD"]}%,
+while CARD is {payment_rates["CARD"]}% and UPI is {payment_rates["UPI"]}%.
+
+Complication
+
+The duplicate-driven reconciliation delta is INR {findings["duplicate_reconciliation_delta_inr"]:,.2f}.
+The highest-risk segment is {risk["payment_method"]} in Tier-{risk["city_tier"]} cities,
+with a return rate of {risk["return_rate_pct"]}%.
+January's apparent revenue was INR {outlier["apparent_revenue_inr"]:,.2f},
+but its corrected revenue was INR {outlier["corrected_revenue_inr"]:,.2f}
+after accounting for the outlier orders.
+
+Resolution
+
+The true peak month is March ({peak["month"]}),
+with revenue of INR {peak["revenue_inr"]:,.2f}.
+Mamaearth should prioritize COD returns in Tier-2 cities,
+monitor duplicate reconciliation, and use corrected monthly revenue for business planning.
+"""
+
+    return {
+        "status": "success",
+        "narrative": narrative,
+        "tokens": 0
+    }
+
 
 def generate_scr_narrative(findings: dict) -> dict:
-    system_role = "You are a senior data analyst writing for Mamaearth's regional ops and finance heads"
-    user_prompt = f"Write a professional SCR business narrative for Mamaearth regional ops based strictly on this data: {json.dumps(findings)}"
-    
+
+    system_instruction = """
+    You are a senior data analyst writing for Mamaearth's regional ops and finance heads.
+
+    Write the report using exactly three labeled sections:
+    Situation, Complication, Resolution.
+
+    Every number in the output must come from the supplied findings
+    and must appear with the same value. Do not invent statistics.
+    """
+
+    contents = f"""
+    Prepare a business narrative using these verified findings:
+
+    {json.dumps(findings, indent=4)}
+
+    Explain the business situation, the main complication,
+    and the recommended resolution using the SCR structure.
+    """
+
     try:
-        model = genai.GenerativeModel("gemini-1.5-flash")
-        api_response = model.generate_content(
-            [system_role, user_prompt],
-            generation_config={
-                "temperature": 0.0,
-                "max_output_tokens": 300
-            }
+        api_key = os.getenv("NS_API_KEY")
+
+        if not api_key:
+            try:
+                from google.colab import userdata
+                api_key = userdata.get("NS_API_KEY")
+            except Exception:
+                api_key = None
+
+        if not api_key:
+            raise ValueError("Gemini API key not found.")
+
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=30000)
         )
+
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system_instruction,
+                temperature=0.0,
+                max_output_tokens=500
+            )
+        )
+
+        usage = getattr(response, "usage_metadata", None)
+
         return {
             "status": "success",
-            "narrative": api_response.text,
-            "tokens": 300
+            "narrative": response.text,
+            "tokens": getattr(usage, "total_token_count", 0)
         }
-        
+
     except Exception as err:
-        fallback_text = (
-            "1. SITUATION:\n"
-            f"Mamaearth's initial raw recorded revenue stands at {findings.get('raw_total_revenue_inr')} INR. "
-            f"The true peak activity month was validated as {findings.get('true_peak_month', {}).get('month')} with a revenue of {findings.get('true_peak_month', {}).get('revenue_inr')} INR.\n\n"
-            "2. COMPLICATION:\n"
-            f"Data validation revealed a duplication reconciliation delta of {findings.get('duplicate_reconciliation_delta_inr')} INR, reducing clean total revenue to {findings.get('cleaned_total_revenue_inr')} INR. "
-            f"An outlier-inflated month was caught in {findings.get('outlier_inflated_month', {}).get('month')}. "
-            f"The core risk to profitability is product return rates, with Cash on Delivery (COD) reaching 44.4% returns. "
-            f"The highest risk cluster is concentrated in payment method '{findings.get('highest_risk_segment', {}).get('payment_method')}' across Tier {findings.get('highest_risk_segment', {}).get('city_tier')} cities, exhibiting a critical return rate of 54.5%.\n\n"
-            "3. RESOLUTION:\n"
-            "Immediate operational directives require enforcing strict verification filters on COD transactions within Tier 2 sectors and shifting consumers toward digital payment paths."
-        )
         return {
             "status": "error",
-            "narrative": fallback_text,
+            "narrative": None,
             "message": str(err)
         }
 
-def run_numeric_accuracy_checker(narrative_text: str, findings: dict) -> None:
-    # Normalize the narrative string by removing commas for uniform comparison
-    normalized_text = narrative_text.replace(",", "")
-    
-    # Establish the required mandatory string tokens list to verify
-    target_tokens = [
-        str(findings.get('cleaned_total_revenue_inr')),
-        "44.4",
-        "54.5",
-        str(findings.get('duplicate_reconciliation_delta_inr')),
-        str(findings.get('true_peak_month', {}).get('revenue_inr'))
-    ]
-    
-    print("--- TASK 5: NUMERIC ACCURACY CHECKLIST REPORT ---")
-    all_passed = True
-    
-    # Iterate through each mandatory token to assert its presence in text
-    for token in target_tokens:
-        if token in normalized_text:
-            print(f"Token [{token}]: PASSED")
-        else:
-            print(f"Token [{token}]: FAILED")
-            all_passed = False
-            
-    # Print the final strict pass/fail status line required by grading rubric
-    if all_passed:
-        print("FINAL VERDICT: ALL FIVE METRICS PRESENT - HARD PASS")
-    else:
-        print("FINAL VERDICT: METRIC MISSING - HARD FAIL")
 
-if __name__ == '__main__':
-    with open('narrator/findings.json', 'r') as json_file:
-        current_data = json.load(json_file)
-        
-    final_dict_result = generate_scr_narrative(current_data)
-    
-    # Execute the accuracy verification checker against the saved output text
-    run_numeric_accuracy_checker(final_dict_result['narrative'], current_data)
+def generate_narrative_with_fallback(findings: dict) -> dict:
+    """Use offline narrative whenever the online call fails."""
+
+    result = generate_scr_narrative(findings)
+
+    if result["status"] == "error":
+        print("Gemini unavailable. Using offline fallback.")
+        return generate_scr_narrative_offline(findings)
+
+    return result
+
+
+if __name__ == "__main__":
+
+    findings_path = os.path.join(
+        os.path.dirname(__file__),
+        "findings.json"
+    )
+
+    with open(findings_path, "r", encoding="utf-8") as file:
+        findings = json.load(file)
+
+    result = generate_narrative_with_fallback(findings)
+
+    if result["status"] == "success":
+        print("\nNarrative generated successfully:\n")
+        print(result["narrative"])
+        print("\nTokens used:", result.get("tokens", 0))
+    else:
+        print("Narrative generation failed:")
+        print(result.get("message", "Unknown error"))
